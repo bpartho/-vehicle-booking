@@ -21,8 +21,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         },
       },
       async authorize(credentials, request) {
-        if (credentials?.email && credentials?.password) {
-          throw Error("missing credentials");
+        if (!credentials?.email || !credentials?.password) {
+          throw new Error("missing credentials");
         }
         const email = credentials.email;
         const password = credentials.password as string;
@@ -66,10 +66,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true;
     },
     async jwt({ token, user }) {
-      token.name = user.name;
-      token.id = user.id;
-      token.email = user.email;
-      token.role = user.role;
+      if (user) {
+        token.name = user.name;
+        token.id = user.id;
+        token.email = user.email;
+        token.role = user.role;
+      }
+
       return token;
     },
     async session({ session, token }) {
@@ -77,7 +80,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.name = token.name;
         session.user.id = token.id as string;
         session.user.email = token.email as string;
-        session.user.role = token.roleb as "user" | "partner" | "admin";
+        session.user.role = token.role as "user" | "partner" | "admin";
       }
       return session;
     },

@@ -1,7 +1,7 @@
 "use client";
 import { Bike, Bus, Car, Truck } from "lucide-react";
 import { motion } from "motion/react";
-function HeroSection() {
+function HeroSection({ onAuthRequired }: { onAuthRequired: () => void }) {
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
       <div
@@ -40,6 +40,7 @@ function HeroSection() {
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
+          onClick={onAuthRequired}
           className="mt-12 bg-white text-black px-10 py-4 font-semibold shadow-xl rounded-full cursor-pointer hover:bg-gray-100"
         >
           Book Now

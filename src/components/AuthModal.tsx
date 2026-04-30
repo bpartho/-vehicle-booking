@@ -1,6 +1,8 @@
 "use client";
-import { Lock, Mail, X } from "lucide-react";
-import { motion } from "motion/react";
+import axios from "axios";
+import { CircleDashed, Lock, Mail, User, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { signIn, useSession } from "next-auth/react";
 import Image from "next/image";
 import { useState } from "react";
 type propType = {
@@ -10,13 +12,78 @@ type propType = {
 type stepType = "Login" | "signup" | "otp";
 function AuthModal({ open, onClose }: propType) {
   const [step, setStep] = useState<stepType>("Login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const { data } = useSession();
+  console.log(data);
+  const handleSignUp = async () => {
+    setLoading(true);
+    try {
+      const { data } = await axios.post("/api/auth/register", {
+        name,
+        email,
+        password,
+      });
+      console.log(data);
+      setLoading(false);
+    } catch (error: unknown) {
+      setLoading(false);
+
+      const err = error as { response?: { data?: { message?: string } } };
+      setErr(err.response?.data?.message || "Something went wrong");
+    }
+  };
+
+  const handleLogin = async () => {
+    setLoading(true);
+    const res = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
+    setLoading(false);
+    console.log(res);
+  };
+
+  // const handleLogin = async () => {
+  //   if (!email || !password) {
+  //     setErr("Email and password required");
+  //     return;
+  //   }
+
+  //   setLoading(true);
+
+  //   const res = await signIn("credentials", {
+  //     email,
+  //     password,
+  //     redirect: false,
+  //   });
+
+  //   setLoading(false);
+
+  //   console.log(res);
+
+  //   if (res?.error) {
+  //     setErr(res.error);
+  //   }
+  // };
+
+  const handleGoogleLogin = async () => {
+    await signIn("google");
+  };
+
   return (
-    <>
+    <AnimatePresence>
       {open && (
         <>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/80 backdrop:blur-md z-90"
           >
             <motion.div
@@ -42,13 +109,16 @@ function AuthModal({ open, onClose }: propType) {
                     Primium Vehicle Booking
                   </p>
                 </div>
-                <button className="w-full h-11 rounded-xl border border-black/20 flex items-center justify-center gap-3 text-sm font-semibold hover:bg-black hover:text-white transition cursor-pointer">
+                <button
+                  className="w-full h-11 rounded-xl border border-black/20 flex items-center justify-center gap-3 text-sm font-semibold hover:bg-black hover:text-white transition cursor-pointer"
+                  onClick={handleGoogleLogin}
+                >
                   <Image
                     src="/google.png"
                     alt="Google"
                     width={20}
                     height={20}
-                  />{" "}
+                  />
                   Continue with Google
                 </button>
 
@@ -66,23 +136,120 @@ function AuthModal({ open, onClose }: propType) {
                     >
                       <h1 className="text-xl font-semibold">Welcome back</h1>
                       <div className="mt-5 space-y-4">
-                        <div className="flex items-center gap-3 border border-black/20 roundex-xl px-4 py-3">
+                        <div className="flex items-center gap-3 border border-black/20 rounded-xl px-4 py-3">
                           <Mail size={18} className="text-gray-500" />
                           <input
                             type="email"
                             placeholder="Enter Your Email"
                             className="w-full bg-transparent outline-none text-sm"
+                            onChange={(e) => setEmail(e.target.value)}
+                            value={email}
                           />
                         </div>
-                        <div className="flex items-center gap-3 border border-black/20 roundex-xl px-4 py-3">
+                        <div className="flex items-center gap-3 border border-black/20 rounded-xl px-4 py-3">
                           <Lock size={18} className="text-gray-500" />
                           <input
                             type="password"
                             placeholder="Enter Your Password"
                             className="w-full bg-transparent outline-none text-sm"
+                            onChange={(e) => setPassword(e.target.value)}
+                            value={password}
                           />
                         </div>
+
+                        <button
+                          className="w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-900 transition cursor-pointer"
+                          onClick={handleLogin}
+                        >
+                          {!loading ? (
+                            "Login"
+                          ) : (
+                            <CircleDashed
+                              size={18}
+                              color="white"
+                              className="animate-spin"
+                            />
+                          )}
+                        </button>
                       </div>
+                      <p className="mt-6 text-sm text-gray-500 text-center">
+                        Don&apos;t have an account?
+                        <div
+                          onClick={() => setStep("signup")}
+                          className="text-black font-medium hover:underline cursor-pointer"
+                        >
+                          Sign up
+                        </div>
+                      </p>
+                    </motion.div>
+                  )}
+
+                  {step == "signup" && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                    >
+                      <h1 className="text-xl font-semibold">Create Account</h1>
+                      <div className="mt-5 space-y-4">
+                        <div className="flex items-center gap-3 border border-black/20 rounded-xl px-4 py-3">
+                          <User size={18} className="text-gray-500" />
+                          <input
+                            type="text"
+                            placeholder="Enter Your Full Name"
+                            className="w-full bg-transparent outline-none text-sm"
+                            onChange={(e) => setName(e.target.value)}
+                            value={name}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-3 border border-black/20 rounded-xl px-4 py-3">
+                          <Mail size={18} className="text-gray-500" />
+                          <input
+                            type="email"
+                            placeholder="Enter Your Email"
+                            className="w-full bg-transparent outline-none text-sm"
+                            onChange={(e) => setEmail(e.target.value)}
+                            value={email}
+                          />
+                        </div>
+                        <div className="flex items-center gap-3 border border-black/20 rounded-xl px-4 py-3">
+                          <Lock size={18} className="text-gray-500" />
+                          <input
+                            type="password"
+                            placeholder="Enter Your Password"
+                            className="w-full bg-transparent outline-none text-sm"
+                            onChange={(e) => setPassword(e.target.value)}
+                            value={password}
+                          />
+                        </div>
+
+                        {err && <p className="text-red-500 text-sm">* {err}</p>}
+
+                        <button
+                          className="w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-900 transition cursor-pointer flex justify-center items-center"
+                          disabled={loading}
+                          onClick={handleSignUp}
+                        >
+                          {!loading ? (
+                            "Sign Up"
+                          ) : (
+                            <CircleDashed
+                              size={18}
+                              color="white"
+                              className="animate-spin"
+                            />
+                          )}
+                        </button>
+                      </div>
+                      <p className="mt-6 text-sm text-gray-500 text-center">
+                        Already have an account?
+                        <div
+                          onClick={() => setStep("Login")}
+                          className="text-black font-medium hover:underline cursor-pointer"
+                        >
+                          Login
+                        </div>
+                      </p>
                     </motion.div>
                   )}
                 </div>
@@ -91,7 +258,7 @@ function AuthModal({ open, onClose }: propType) {
           </motion.div>
         </>
       )}
-    </>
+    </AnimatePresence>
   );
 }
 export default AuthModal;
