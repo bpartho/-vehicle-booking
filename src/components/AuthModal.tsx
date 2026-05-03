@@ -28,7 +28,28 @@ function AuthModal({ open, onClose }: propType) {
         email,
         password,
       });
+      setErr("");
+      setStep("otp");
+      setLoading(false);
+    } catch (error: unknown) {
+      setLoading(false);
+
+      const err = error as { response?: { data?: { message?: string } } };
+      setErr(err.response?.data?.message || "Something went wrong");
+    }
+  };
+
+  const handleVerifyEmail = async () => {
+    setLoading(true);
+    try {
+      const { data } = await axios.post("/api/auth/verify-email", {
+        email,
+        otp: otp.join(""),
+      });
       console.log(data);
+      setOtp(["", "", "", "", "", ""]);
+      setErr("");
+      setStep("Login");
       setLoading(false);
     } catch (error: unknown) {
       setLoading(false);
@@ -74,6 +95,19 @@ function AuthModal({ open, onClose }: propType) {
 
   const handleGoogleLogin = async () => {
     await signIn("google");
+  };
+
+  const handleChangeOtp = (index: number, value: string) => {
+    if (!/^[0-9]?$/.test(value)) return;
+    const updated = [...otp];
+    updated[index] = value;
+    setOtp(updated);
+    if (value && index < otp.length - 1) {
+      document.getElementById(`otp-${index + 1}`)?.focus();
+    }
+    if (!value && index > 0) {
+      document.getElementById(`otp-${index - 1}`)?.focus();
+    }
   };
 
   return (
@@ -158,7 +192,7 @@ function AuthModal({ open, onClose }: propType) {
                         </div>
 
                         <button
-                          className="w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-900 transition cursor-pointer"
+                          className="w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-900 transition cursor-pointer flex justify-center items-center"
                           onClick={handleLogin}
                         >
                           {!loading ? (
@@ -231,7 +265,7 @@ function AuthModal({ open, onClose }: propType) {
                           onClick={handleSignUp}
                         >
                           {!loading ? (
-                            "Sign Up"
+                            "Send OTP"
                           ) : (
                             <CircleDashed
                               size={18}
@@ -250,6 +284,45 @@ function AuthModal({ open, onClose }: propType) {
                           Login
                         </div>
                       </p>
+                    </motion.div>
+                  )}
+
+                  {step == "otp" && (
+                    <motion.div
+                      key="otp"
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                    >
+                      <h2 className="text-xl font-semibold">Verify Email</h2>
+                      <div className="mt-6 flex justify-between gap-2">
+                        {otp.map((digit, i) => (
+                          <input
+                            key={i}
+                            type="text"
+                            maxLength={1}
+                            id={`otp-${i}`}
+                            value={digit}
+                            className="w-10 h-10 sm:w-12 text-center rounded-xl bg-white text-lg font-semibold border border-black/20 outline-none"
+                            onChange={(e) => handleChangeOtp(i, e.target.value)}
+                          />
+                        ))}
+                      </div>
+                      {err && <p className="text-red-500 text-sm">* {err}</p>}
+                      <button
+                        className="w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-900 transition cursor-pointer flex justify-center items-center mt-6"
+                        onClick={handleVerifyEmail}
+                      >
+                        {!loading ? (
+                          "Verify OTP And Create Account"
+                        ) : (
+                          <CircleDashed
+                            size={18}
+                            color="white"
+                            className="animate-spin"
+                          />
+                        )}
+                      </button>
                     </motion.div>
                   )}
                 </div>
